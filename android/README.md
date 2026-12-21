@@ -24,7 +24,7 @@ Pulsa **✦ Recomiéndame** debajo del buscador de Películas, Series o Anime. L
 | --- | --- |
 | Deslizar a la izquierda o pulsar el círculo rojo | Rechaza la sugerencia y muestra otra. |
 | Deslizar a la derecha o pulsar el círculo verde | Añade el título a la biblioteca sin marcarlo como visto, conserva tu progreso, registra interés y muestra otra recomendación. |
-| Pulsar la flecha azul | **Ya la he visto** guarda el título como visto, incluidos todos los capítulos normales. Toca una de las diez estrellas o desliza el dedo sobre ellas y suelta para puntuar. **Valorar más tarde** conserva el visionado y la nota anterior. Después se muestra otra tarjeta. |
+| Pulsar la flecha azul | **Ya la he visto** guarda el título como visto, incluidos todos los capítulos normales. Toca una de las diez estrellas o desliza el dedo sobre ellas para elegir la nota. Puedes cambiarla hasta pulsar **Aceptar**. Si cierras con Atrás, se conservan el visionado y la nota anterior. Después se muestra otra tarjeta. |
 | Pulsar el rombo amarillo | Salta el título sin registrar una opinión. |
 | Tocar la tarjeta | Abre la ficha. |
 

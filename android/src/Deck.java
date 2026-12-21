@@ -132,8 +132,9 @@ final class Deck {
   app.add(box,app.text("¿Qué nota le das?",15,MUTED,false),-1,-2,0,6).setGravity(Gravity.CENTER);
   TextView number=app.add(box,app.text("",32,MINT,true),-1,-2,0,10);number.setGravity(Gravity.CENTER);
   LinearLayout row=app.add(box,app.box(true),-1,54,0,4);
-  int previous=x.rate;
+  TextView confirm=app.add(box,app.button("Aceptar",()->{}),-1,46,0,8);
   class Stars {
+   int selected=x.rate;
    boolean saved;
    void preview(int score){
     number.setText((score==0?"—":String.valueOf(score))+" / 10");
@@ -144,12 +145,18 @@ final class Deck {
     }
    }
    void choose(int score){
-    if(saved||!dialog.isShowing())return;
+    selected=score;
+    preview(score);
+    confirm.setEnabled(score>0);
+    confirm.setAlpha(score>0?1f:.45f);
+   }
+   void save(){
+    if(saved||selected<1||!dialog.isShowing())return;
     JSONObject f=app.db.get(x.tab+"/"+x.id);
     if(f==null){dialog.dismiss();return;}
-    if(app.num(app.pref(f,"rate"))!=score&&!app.record(f,"perfil",false,null,"rate="+score)){preview(previous);return;}
-    saved=true;preview(score);
-    number.postDelayed(()->{if(dialog.isShowing())dialog.dismiss();},220);
+    if(app.num(app.pref(f,"rate"))!=selected&&!app.record(f,"perfil",false,null,"rate="+selected))return;
+    saved=true;
+    dialog.dismiss();
    }
   }
   Stars stars=new Stars();
@@ -164,15 +171,15 @@ final class Deck {
     if(stars.saved)return true;
     int pos=(int)((v.getLeft()+e.getX())*10/row.getWidth());
     boolean inside=e.getX()+v.getLeft()>=0&&pos<10&&e.getY()>=0&&e.getY()<v.getHeight();
-    if(e.getActionMasked()==MotionEvent.ACTION_CANCEL||!inside)stars.preview(previous);
+    if(e.getActionMasked()==MotionEvent.ACTION_CANCEL||!inside)stars.preview(stars.selected);
     else if(e.getActionMasked()==MotionEvent.ACTION_UP)row.getChildAt(pos).performClick();
     else stars.preview(pos+1);
     return true;
    });
   }
-  stars.preview(previous);
-  TextView later=app.add(box,app.button(previous>0?"Conservar mi nota":"Valorar más tarde",dialog::dismiss),-1,46,0,8);
-  later.setTextColor(MUTED);later.setBackground(app.surface(BLACK,0));
+  stars.choose(x.rate);
+  confirm.setOnClickListener(v->stars.save());
+  confirm.setBackground(app.surface(MINT,0));confirm.setTextColor(BLACK);
   ScrollView content=new ScrollView(app);content.addView(box);dialog.setContentView(content);
   dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
   dialog.setOnDismissListener(d->{

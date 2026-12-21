@@ -36,7 +36,7 @@ En **Filtros** puedes indicar nota y votos mínimos de IMDb, intervalo de años,
 | 🔴 Rechazar | Descarta el título y registra una preferencia negativa. Puedes revertirla desde **Historial de rechazados**. |
 | 🟡 Rombo | Salta el título en esta ronda sin votar. |
 
-En Windows usa los botones de texto. **Añadir como pendiente** registra interés. **Añadir como visto** abre una fila de diez estrellas en ambas plataformas. Pasa el ratón o el dedo por las estrellas para previsualizar la nota. Haz clic o suelta el dedo para guardarla. Puedes cerrarla sin perder el visionado ni cambiar una nota previa. **Añadir a biblioteca** guarda el título sin votar ni cambiar de tarjeta. Android admite además deslizar a la izquierda para rechazar y a la derecha para aceptar.
+En Windows usa los botones de texto. **Añadir como pendiente** registra interés. **Añadir como visto** abre una fila de diez estrellas en ambas plataformas. Pasa el ratón o el dedo por las estrellas para previsualizar la nota. En Windows haz clic para guardarla. En Android puedes corregir la selección antes de pulsar **Aceptar**. Puedes cerrarla sin perder el visionado ni cambiar una nota previa. **Añadir a biblioteca** guarda el título sin votar ni cambiar de tarjeta. Android admite además deslizar a la izquierda para rechazar y a la derecha para aceptar.
 
 ### Afinidad y datos
 
