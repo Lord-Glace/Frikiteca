@@ -1,0 +1,16 @@
+tt2098220|ハンター×ハンター|Hunter × Hunter|Hunter × Hunter|Hunter × Hunter|1|13,26|Serie de 2011 → Phantom Rouge → The Last Mission
+tt4508902|ワンパンマン|One Punch Man|One Punch Man|One Punch Man|1||T1 → Road to Hero y OVAs de T1 → T2 → OVAs de T2 → T3
+tt13293588|無職転生 〜異世界行ったら本気だす〜|Mushoku Tensei|Mushoku Tensei: Jobless Reincarnation|Mushoku Tensei|1||T1 → Eris la cazadora de goblins → T2
+tt34119820|最強の王様、二度目の人生は何をする？|El comienzo después del fin|The Beginning After the End|The Beginning After the End|1||Orden de emisión
+tt0315008|グレート・ティーチャー・オニヅカ|Great Teacher Onizuka|Great Teacher Onizuka|GTO|1|23,25-28,34,42-43|Orden de emisión
+tt7441658|ブラッククローバー|Black Clover|Black Clover|Black Clover|1|29,66,68,82,123-125,131,134-135,142-149|Episodios 1–170 → La espada del rey mago → continuación
+tt0409591|ナルト|Naruto|Naruto|Naruto|1|26,97,101-106,136-140,143-219|Naruto → Shippuden → Boruto
+tt0988824|ナルト 疾風伝|Naruto Shippuden|Naruto Shippuden|Naruto|2|57-71,91-112,144-151,170-171,176-196,223-242,257-260,271,279-281,284-295,303-320,347-361,376-377,388-390,394-413,416-417,422-423,427-450,464-468,480-483|Naruto → Shippuden → Boruto
+tt6342474|ボルト|Boruto|Boruto: Naruto Next Generations|Naruto|3||Naruto → Shippuden → Boruto
+tt2560140|進撃の巨人|Ataque a los titanes|Attack on Titan|Ataque a los titanes|1||Orden de emisión
+tt0245429|千と千尋の神隠し|El viaje de Chihiro|Spirited Away|El viaje de Chihiro|1||Película independiente
+tt0214341|ドラゴンボールZ|Dragon Ball Z|Dragon Ball Z|Dragon Ball|2||Dragon Ball → Z → Super
+tt0088509|ドラゴンボール|Dragon Ball|Dragon Ball|Dragon Ball|1||Dragon Ball → Z → Super
+tt4644488|ドラゴンボール超|Dragon Ball Super|Dragon Ball Super|Dragon Ball|3||Dragon Ball → Z → Super
+tt9335498|鬼滅の刃|Guardianes de la noche|Demon Slayer|Demon Slayer|1||T1 → Tren infinito → Distrito del entretenimiento → Aldea de los herreros → Entrenamiento de los pilares
+tt0388629|ワンピース|One Piece|One Piece|One Piece|1||Orden de emisión

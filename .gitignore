@@ -1,0 +1,28 @@
+# Compilaciones y copias locales
+*.exe
+*.pdb
+*.old
+*.bak
+*.tmp
+*.zip
+*.png
+.vs/
+Thumbs.db
+.DS_Store
+
+# Datos locales y material de firma
+*.json
+.env
+.env.*
+*.dpapi
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
+signing/
+
+# Distribución y recursos de Frikiteca
+!/dist/Frikiteca.exe
+!/android/res/**/*.png

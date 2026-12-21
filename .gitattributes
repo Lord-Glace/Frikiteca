@@ -1,0 +1,6 @@
+# Conservar el paquete firmado sin conversiones de fin de línea.
+desktop.release binary
+*.exe binary
+*.apk binary
+*.ico binary
+*.png binary

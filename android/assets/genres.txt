@@ -1,0 +1,26 @@
+Action|Acción
+Adventure|Aventura
+Animation|Animación
+Anime|Anime
+Biography|Biografía
+Comedy|Comedia
+Crime|Crimen
+Drama|Drama
+Family|Familiar
+Fantasy|Fantasía
+Film-Noir|Cine negro
+History|Historia
+Horror|Terror
+Music|Música
+Musical|Musical
+Mystery|Misterio
+Romance|Romance
+Sci-Fi|Ciencia ficción
+Sport|Deporte
+Thriller|Suspense
+War|Guerra
+Western|Oeste
+Reality-TV|Telerrealidad
+News|Noticias
+Game-Show|Concurso
+Talk-Show|Entrevistas
