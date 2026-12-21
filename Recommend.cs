@@ -297,23 +297,30 @@ partial class App {
    return picked;
   }
  }
- Button RecButton(string name,int left,Color color,int kind,Action click){
-  var b=Btn("",70,click);
-  b.Height=58;b.Location=new Point(left,248);b.BackColor=panel;b.AccessibleName=name;
-  var hint=new ToolTip();hint.SetToolTip(b,name);b.Disposed+=(sender,args)=>hint.Dispose();
-  b.Paint+=(sender,args)=>{
-   var g=args.Graphics;
-   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   using(var pen=new Pen(b.Enabled?color:Color.DimGray,3)){
-    pen.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
-    if(kind==1||kind==-1)g.DrawEllipse(pen,12,6,46,46);
-    if(kind==-1){g.DrawLine(pen,26,20,44,38);g.DrawLine(pen,44,20,26,38);}
-    if(kind==1)g.DrawLines(pen,new[]{new Point(24,29),new Point(32,37),new Point(46,21)});
-    if(kind==0)g.DrawPolygon(pen,new[]{new Point(35,10),new Point(54,29),new Point(35,48),new Point(16,29)});
-    if(kind==2)g.DrawPolygon(pen,new[]{new Point(29,13),new Point(41,13),new Point(41,30),new Point(49,30),new Point(35,45),new Point(21,30),new Point(29,30)});
+ void RateSeen(Form owner,Film film){
+  using(var dialog=RecDialog("Valoración personal",466,252)){
+   var title=Txt(Display(film),430,58,14);
+   title.Location=new Point(18,8);title.AutoEllipsis=true;
+   var current=Num(film.Pref("rate"));
+   var question=Txt(current>0?"Tu nota actual es "+current+"/10. ¿Quieres cambiarla?":"¿Qué nota le das del 1 al 10?",430,34,11);
+   question.Location=new Point(18,66);question.ForeColor=mint;
+   dialog.Controls.AddRange(new Control[]{title,question});
+   for(int i=1;i<=10;i++){
+    int score=i;
+    var button=Btn(score.ToString(),78,()=>{
+     var target=db.FirstOrDefault(z=>Key(z)==Key(film));
+     if(target!=null&&Num(target.Pref("rate"))!=score)Pref(target,"rate",score.ToString());
+     dialog.Close();
+    });
+    button.Location=new Point(18+88*((i-1)%5),104+46*((i-1)/5));
+    button.AccessibleName=score+" de 10";
+    button.BackColor=i==current?mint:selected;button.ForeColor=i==current?bg:ink;
+    dialog.Controls.Add(button);
    }
-  };
-  return b;
+   var skip=Btn(current>0?"Conservar mi nota":"Valorar más tarde",430,dialog.Close);
+   skip.Location=new Point(18,200);dialog.Controls.Add(skip);
+   dialog.CancelButton=skip;dialog.ShowDialog(owner);
+  }
  }
  bool Rejected(Form owner){
   bool changed=false;
@@ -343,11 +350,11 @@ partial class App {
   Pick open=null;List<Pick> recPool=null;bool added=false;
   var library=db.ToList();var events=log.ToList();
   Film seedFilm=null;
-  using(var d=RecDialog("Frikiteca · Recomiéndame",714,545)){
+  using(var d=RecDialog("Frikiteca · Recomiéndame",714,567)){
    var top=new FlowLayoutPanel{Location=new Point(12,10),Size=new Size(695,52)};
-   var area=new Panel{Location=new Point(16,115),Size=new Size(680,365),BackColor=panel};
+   var area=new Panel{Location=new Point(16,115),Size=new Size(680,387),BackColor=panel};
    var sub=new Panel{Location=new Point(14,62),Size=new Size(685,51)};
-   var footer=Txt("Afinidad estimada en este dispositivo",680,43,10);footer.Location=new Point(16,488);footer.ForeColor=mint;
+   var footer=Txt("Afinidad estimada en este dispositivo",680,43,10);footer.Location=new Point(16,510);footer.ForeColor=mint;
    d.Controls.AddRange(new Control[]{top,sub,area,footer});
    var queue=new Queue<Pick>();var skipped=new HashSet<string>();
    Action resetArea=()=>{while(area.Controls.Count>0)area.Controls[0].Dispose();};
@@ -399,14 +406,14 @@ partial class App {
      line(String.Join(" · ",x.genres.Select(Genre))+(x.studio!=""?"   ·   "+x.studio:""),143,52,10,ink);
      line(x.why,197,54,11,mint);
      Action<string,int,int,int,Action> action=(s,left,y,w,fn)=>{var b=Btn(s,w,fn);b.Location=new Point(left,y);b.BackColor=selected;area.Controls.Add(b);};
-     action("Ver ficha",14,313,176,()=>{open=x;d.Close();});
+     action("Ver ficha",14,336,176,()=>{open=x;d.Close();});
      Action<int> vote=v=>{
       if(!RecEvent(x.id,v+"|"+x.tab+"|"+(x.series?"1":"0")+"|"+x.name.Replace('|',' ')))return;
       x.opinion=v;skipped.Add(x.id);queue.Clear();draw(false);
      };
 
-     var save=Btn(x.owned?"✓ En biblioteca":"＋ Añadir a biblioteca",453,delegate{});
-     save.Location=new Point(205,313);save.Enabled=!x.owned;save.BackColor=selected;save.ForeColor=mint;
+     var save=Btn(x.owned?"En biblioteca":"Añadir a biblioteca",453,delegate{});
+     save.Location=new Point(205,336);save.Enabled=!x.owned;save.BackColor=selected;save.ForeColor=mint;
      Func<int,Task> addRecommendation=async intent=>{
       area.Enabled=top.Enabled=sub.Enabled=false;
       try{
@@ -417,19 +424,24 @@ partial class App {
         if(d.IsDisposed||save.IsDisposed)return;
         f=SaveNew(f);added=true;
        }
-       x.Own(f);save.Enabled=false;save.Text="✓ En biblioteca";
+       x.Own(f);save.Enabled=false;save.Text="En biblioteca";
        if(intent==1)vote(1);
        if(intent==2){
         if(!Done(f)&&!MarkCardSeen(f)){footer.Text="No se pudo marcar como visto. Vuelve a intentarlo.";return;}
-        x.Own(f);added=true;skipped.Add(x.id);queue.Clear();draw(false);
+        RateSeen(d,f);
+        x.Own(db.FirstOrDefault(z=>Key(z)==Key(f))??f);added=true;skipped.Add(x.id);queue.Clear();draw(false);
        }
-      }catch(Exception ex){if(!save.IsDisposed){save.Enabled=!x.owned;save.Text=x.owned?"✓ En biblioteca":"Reintentar";footer.Text=ex.Message;}}
+      }catch(Exception ex){if(!save.IsDisposed){save.Enabled=!x.owned;save.Text=x.owned?"En biblioteca":"Reintentar";footer.Text=ex.Message;}}
       finally{if(!d.IsDisposed)area.Enabled=top.Enabled=sub.Enabled=true;}
      };
-     area.Controls.Add(RecButton("Rechazar",225,Color.FromArgb(255,87,104),-1,()=>vote(-1)));
-     area.Controls.Add(RecButton("Saltar sin rechazar",339,Color.FromArgb(255,210,65),0,()=>{skipped.Add(x.id);draw(false);}));
-     area.Controls.Add(RecButton("Ya la he visto",453,Color.FromArgb(70,181,255),2,async()=>await addRecommendation(2)));
-     area.Controls.Add(RecButton("Me gusta · Añadir como pendiente",567,Color.FromArgb(76,225,147),1,async()=>await addRecommendation(1)));
+     Action<string,int,int,Color,Action> choice=(text,left,width,color,click)=>{
+      var button=Btn(text,width,click);button.Location=new Point(left,288);
+      button.ForeColor=color;button.BackColor=selected;area.Controls.Add(button);
+     };
+     choice("Rechazar",14,110,Color.FromArgb(255,111,126),()=>vote(-1));
+     choice("Saltar",132,87,Color.FromArgb(255,210,65),()=>{skipped.Add(x.id);draw(false);});
+     choice("Añadir como visto",227,190,Color.FromArgb(97,194,255),async()=>await addRecommendation(2));
+     choice("Añadir como pendiente",425,233,Color.FromArgb(76,225,147),async()=>await addRecommendation(1));
      save.Click+=async(s,e)=>await addRecommendation(0);
      area.Controls.Add(save);
      footer.Text=mode==3?"IMDb ≥ 7 · Hasta 50.000 votos":mode==4?"Títulos de tu biblioteca sin empezar":"Afinidad estimada · Tus notas y favoritos se procesan en este equipo";
@@ -451,7 +463,7 @@ partial class App {
       seedFilm=chosen;options();draw(true);
      });
      pick.AutoEllipsis=true;pick.ForeColor=mint;sub.Controls.Add(pick);
-    }else sub.Controls.Add(Txt("✦  Recomiéndame",430,44,15));
+    }else sub.Controls.Add(Txt("Recomiéndame",430,44,15));
     var rejected=Btn("Historial de rechazados",222,()=>{
      if(!Rejected(d))return;
      events=log.ToList();library=db.ToList();recPool=null;draw(true);
