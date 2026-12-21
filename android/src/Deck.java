@@ -124,13 +124,76 @@ final class Deck {
    }catch(Exception e){app.runOnUiThread(()->{if(rec.active()&&current==x){saving=false;snap();enable();app.note("No se pudo añadir. Vuelve a intentarlo.");}});}
   });
  }
+ void rateSeen(Pick x){
+  android.app.Dialog dialog=new android.app.Dialog(app,android.R.style.Theme_Material_Dialog_NoActionBar);
+  LinearLayout box=app.box(false);app.pad(box,12,16);box.setBackground(app.surface(BLACK,LINE));
+  TextView title=app.add(box,app.text(x.name,19,WHITE,true),-1,-2,0,2);
+  title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
+  app.add(box,app.text("¿Qué nota le das?",15,MUTED,false),-1,-2,0,6).setGravity(Gravity.CENTER);
+  TextView number=app.add(box,app.text("",32,MINT,true),-1,-2,0,10);number.setGravity(Gravity.CENTER);
+  LinearLayout row=app.add(box,app.box(true),-1,54,0,4);
+  int previous=x.rate;
+  class Stars {
+   boolean saved;
+   void preview(int score){
+    number.setText((score==0?"—":String.valueOf(score))+" / 10");
+    for(int i=0;i<row.getChildCount();i++){
+     TextView star=(TextView)row.getChildAt(i);
+     star.setTextColor(i<score?MINT:0xff656e70);
+     star.setSelected(i<score);
+    }
+   }
+   void choose(int score){
+    if(saved||!dialog.isShowing())return;
+    JSONObject f=app.db.get(x.tab+"/"+x.id);
+    if(f==null){dialog.dismiss();return;}
+    if(app.num(app.pref(f,"rate"))!=score&&!app.record(f,"perfil",false,null,"rate="+score)){preview(previous);return;}
+    saved=true;preview(score);
+    number.postDelayed(()->{if(dialog.isShowing())dialog.dismiss();},220);
+   }
+  }
+  Stars stars=new Stars();
+  for(int i=1;i<=10;i++){
+   final int value=i;
+   TextView star=app.add(row,app.text("★",28,MINT,false),0,-1,1,0);
+   star.setGravity(Gravity.CENTER);star.setSingleLine(true);star.setIncludeFontPadding(false);
+   star.setAutoSizeTextTypeUniformWithConfiguration(12,31,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+   star.setContentDescription(value+" de 10");star.setFocusable(true);
+   star.setOnClickListener(v->stars.choose(value));
+   star.setOnTouchListener((v,e)->{
+    if(stars.saved)return true;
+    int pos=(int)((v.getLeft()+e.getX())*10/row.getWidth());
+    boolean inside=e.getX()+v.getLeft()>=0&&pos<10&&e.getY()>=0&&e.getY()<v.getHeight();
+    if(e.getActionMasked()==MotionEvent.ACTION_CANCEL||!inside)stars.preview(previous);
+    else if(e.getActionMasked()==MotionEvent.ACTION_UP)row.getChildAt(pos).performClick();
+    else stars.preview(pos+1);
+    return true;
+   });
+  }
+  stars.preview(previous);
+  TextView later=app.add(box,app.button(previous>0?"Conservar mi nota":"Valorar más tarde",dialog::dismiss),-1,46,0,8);
+  later.setTextColor(MUTED);later.setBackground(app.surface(BLACK,0));
+  ScrollView content=new ScrollView(app);content.addView(box);dialog.setContentView(content);
+  dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+  dialog.setOnDismissListener(d->{
+   if(!rec.active()||current!=x)return;
+   JSONObject f=app.db.get(x.tab+"/"+x.id);if(f!=null)x.own(app,f);
+   saving=false;advance(x,0);
+  });
+  dialog.show();
+  dialog.getWindow().setLayout(Math.min(app.dp(520),(int)(app.getResources().getDisplayMetrics().widthPixels*.95)),ViewGroup.LayoutParams.WRAP_CONTENT);
+ }
  void finishSave(Pick x,JSONObject film,boolean like){
   if(app.isDestroyed())return;
   if(like?app.likeRecommendation(film,x.id,opinion(x,1)):app.markSeen(film)){
    if(like)x.opinion=1;
    rec.added=true;x.own(app,app.db.get(x.tab+"/"+x.id));
    if(!rec.active())app.render(true);
-   else if(current==x){app.note((like?"✓ En biblioteca · ":"✓ Visto · ")+x.name);saving=false;advance(x,like?1:0);return;}
+   else if(current==x){
+    if(like){app.note("✓ En biblioteca · "+x.name);saving=false;advance(x,1);}
+    else rateSeen(x);
+    return;
+   }
   }
   if(current==x){saving=false;snap();enable();}
  }

@@ -298,28 +298,46 @@ partial class App {
   }
  }
  void RateSeen(Form owner,Film film){
-  using(var dialog=RecDialog("Valoración personal",466,252)){
-   var title=Txt(Display(film),430,58,14);
-   title.Location=new Point(18,8);title.AutoEllipsis=true;
+  using(var dialog=RecDialog("Valoración personal",520,276)){
+   var title=Txt(Display(film),480,56,15);
+   title.Location=new Point(20,10);title.TextAlign=ContentAlignment.MiddleCenter;
    var current=Num(film.Pref("rate"));
-   var question=Txt(current>0?"Tu nota actual es "+current+"/10. ¿Quieres cambiarla?":"¿Qué nota le das del 1 al 10?",430,34,11);
-   question.Location=new Point(18,66);question.ForeColor=mint;
-   dialog.Controls.AddRange(new Control[]{title,question});
-   for(int i=1;i<=10;i++){
-    int score=i;
-    var button=Btn(score.ToString(),78,()=>{
-     var target=db.FirstOrDefault(z=>Key(z)==Key(film));
-     if(target!=null&&Num(target.Pref("rate"))!=score)Pref(target,"rate",score.ToString());
-     dialog.Close();
-    });
-    button.Location=new Point(18+88*((i-1)%5),104+46*((i-1)/5));
-    button.AccessibleName=score+" de 10";
-    button.BackColor=i==current?mint:selected;button.ForeColor=i==current?bg:ink;
-    dialog.Controls.Add(button);
+   var question=Txt("¿Qué nota le das?",480,26,11);
+   question.Location=new Point(20,66);question.TextAlign=ContentAlignment.MiddleCenter;
+   var score=Txt("",480,60,27);
+   score.Location=new Point(20,92);score.TextAlign=ContentAlignment.MiddleCenter;score.ForeColor=mint;
+   var row=new Panel{Location=new Point(30,155),Size=new Size(460,54),BackColor=bg};
+   dialog.Controls.AddRange(new Control[]{title,question,score,row});
+   var muted=Color.FromArgb(172,179,182);
+   question.ForeColor=muted;
+   int preview=-1;
+   Action<int> show=value=>{
+    if(preview==value)return;
+    preview=value;score.Text=(value==0?"—":value.ToString())+" / 10";
+    foreach(Button star in row.Controls)star.ForeColor=(int)star.Tag<=value?mint:Color.FromArgb(101,110,112);
+   };
+   using(var font=new Font("Segoe UI Symbol",26)){
+    for(int i=1;i<=10;i++){
+     int value=i;
+     var star=Btn("★",46,()=>{
+      var target=db.FirstOrDefault(z=>Key(z)==Key(film));
+      if(target!=null&&Num(target.Pref("rate"))!=value)Pref(target,"rate",value.ToString());
+      dialog.Close();
+     });
+     star.Tag=value;star.Font=font;star.Height=54;star.Location=new Point(46*(i-1),0);
+     star.AccessibleName=value+" de 10";star.BackColor=bg;
+     star.FlatAppearance.MouseOverBackColor=star.FlatAppearance.MouseDownBackColor=bg;
+     star.MouseEnter+=(s,e)=>show(value);star.Enter+=(s,e)=>show(value);
+     star.MouseLeave+=(s,e)=>{if(!row.ClientRectangle.Contains(row.PointToClient(Cursor.Position)))show(current);};
+     row.Controls.Add(star);
+    }
+    show(current);
+    var skip=Btn(current>0?"Conservar mi nota":"Valorar más tarde",240,dialog.Close);
+    skip.Location=new Point(140,219);skip.ForeColor=muted;skip.BackColor=bg;
+    skip.FlatAppearance.MouseOverBackColor=panel;skip.Enter+=(s,e)=>show(current);
+    dialog.Controls.Add(skip);dialog.CancelButton=skip;dialog.ActiveControl=skip;
+    dialog.ShowDialog(owner);
    }
-   var skip=Btn(current>0?"Conservar mi nota":"Valorar más tarde",430,dialog.Close);
-   skip.Location=new Point(18,200);dialog.Controls.Add(skip);
-   dialog.CancelButton=skip;dialog.ShowDialog(owner);
   }
  }
  bool Rejected(Form owner){
