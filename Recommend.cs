@@ -51,7 +51,7 @@ partial class App {
    if(detail&&series&&m.videos!=null)count=m.videos.Where(v=>v.season>0&&v.episode>0).Select(v=>v.season+"/"+v.episode).Distinct().Count();
    full=detail;
   }
-  public bool Watched {get{return owned&&(done||started);}}
+  public bool Rated {get{return owned&&(done||started)&&rate>=1&&rate<=10&&rate!=5;}}
   public void Own(Film f){
    owned=true;series=f.videos.Count>0;count=f.videos.Count;full=true;done=Done(f);started=done||f.videos.Any(e=>e.seen);
    rate=Num(f.Pref("rate"));fav=f.Pref("fav")=="1";name=f.name;
@@ -85,22 +85,20 @@ partial class App {
    double personal=0,weight=0,genresFit=0,favorites=0,credits=0,patterns=0,best=0;
    string because="";
    foreach(var b in history){
-    if(tab!=b.tab||id==b.id)continue;
+    if(!b.Rated||tab!=b.tab||id==b.id)continue;
     double g=Common(b),c=Credits(b)?1:0,p=Pattern(b),s=.67*g+.21*c+.12*p;
-    double taste=b.rate>0?(b.rate-5.5)/4.5:b.opinion!=0?b.opinion:b.fav?1:b.done?.55:b.started?.25:0;
-    if(b.rate>0||b.opinion!=0){personal+=s*s*taste;weight+=s*s;}
-    if(b.fav)favorites=Math.Max(favorites,s);
+    double taste=b.rate<=2?-1:b.rate<=4?-.5:b.rate==6?.25:b.rate<=8?.7:1;
+    personal+=s*s*taste;weight+=s*s;
+    if(b.fav&&taste>0)favorites=Math.Max(favorites,s*taste);
     if(taste>0){
      genresFit=Math.Max(genresFit,g*taste);credits=Math.Max(credits,c*taste);
-     patterns=Math.Max(patterns,p*(b.done?1:.6)*taste);
+     patterns=Math.Max(patterns,p*taste);
      if(s*taste>best&&s>.14){best=s*taste;because=b.name;}
     }
    }
    double publicScore=imdb>0?(imdb*Math.Max(1,votes)+6.5*1000)/(Math.Max(1,votes)+1000)/10:.55;
-   double fit=.4*(.5+.5*personal/Math.Max(.25,weight))+.2*genresFit+.15*publicScore+.1*favorites+.1*credits+.05*patterns;
-   if(best==0&&weight==0)fit=.85*publicScore;
+   double fit=.425+.2*personal/Math.Max(.25,weight)+.1*genresFit+.15*publicScore+.05*favorites+.05*credits+.025*patterns;
    if(seed!=null)fit=.35*fit+.65*Similar(seed);
-   if(Watched&&opinion>0)fit+=.08;
    score=Math.Max(1,Math.Min(99,(int)(fit*100+.5)));
    why=seed!=null?"Similar a "+seed.name:because!=""?"Por tu interés en "+because:weight>0?"Según tus valoraciones":imdb>0?"Basada principalmente en IMDb":"Explora el catálogo";
   }
@@ -175,7 +173,7 @@ partial class App {
     x.opinion=Num(parts[0]);
    }
    int fresh=0;
-   var need=pool.Values.Where(x=>x.genres.Length==0).OrderByDescending(x=>x.Watched).ThenByDescending(x=>x.Watched&&(x.rate>0||x.fav||x.opinion!=0))
+   var need=pool.Values.Where(x=>x.genres.Length==0).OrderByDescending(x=>x.Rated)
     .Where(x=>Regex.IsMatch(x.id,"^tt[0-9]+$")&&(File.Exists(RecPath(x.id+".meta"))||fresh++<24)).ToList();
    Parallel.ForEach(need,opts,x=>RecInfo(x));
    foreach(var f in library)pool[f.id].Own(f);
@@ -185,7 +183,7 @@ partial class App {
   }
  }
  static List<Pick> Suggestions(List<Pick> all,string[] p,int mode,int category,Pick seed){
-  var history=all.Where(x=>x.Watched).ToList();
+  var history=all.Where(x=>x.Rated).ToList();
   var result=all.Where(x=>x.Accept(p,mode,category,seed==null?"":seed.id)).ToList();
   foreach(var x in result)x.Rank(history,seed);
   result=result.OrderByDescending(x=>x.score).ThenBy(x=>x.id,StringComparer.Ordinal).ToList();
@@ -298,8 +296,24 @@ partial class App {
    return picked;
   }
  }
- void RateSeen(Form owner,Film film){
-  using(var dialog=RecDialog("Valoración personal",520,276)){
+ static bool PendingRating(Film f){
+  return f!=null&&Num(f.Pref("rate"))==0&&(Done(f)||f.videos.Any(e=>e.seen));
+ }
+ bool RatePending(Form owner){
+  var keys=db.Where(PendingRating).Select(Key).ToList();
+  if(keys.Count==0){MessageBox.Show(owner,"No tienes títulos vistos sin valorar.");return false;}
+  bool changed=false;
+  for(int i=0;i<keys.Count;i++){
+   var f=db.FirstOrDefault(z=>Key(z)==keys[i]);
+   if(!PendingRating(f))continue;
+   var result=RateSeen(owner,f,(i+1)+" de "+keys.Count);
+   if(result==DialogResult.Cancel)break;
+   if(result==DialogResult.OK)changed=true;
+  }
+  return changed;
+ }
+ DialogResult RateSeen(Form owner,Film film,string progress=null){
+  using(var dialog=RecDialog(progress==null?"Valoración personal":"Valorar pendientes · "+progress,520,276)){
    var title=Txt(Display(film),480,56,15);
    title.Location=new Point(20,10);title.TextAlign=ContentAlignment.MiddleCenter;
    var current=Num(film.Pref("rate"));
@@ -323,7 +337,7 @@ partial class App {
      var star=Btn("★",46,()=>{
       var target=db.FirstOrDefault(z=>Key(z)==Key(film));
       if(target!=null&&Num(target.Pref("rate"))!=value)Pref(target,"rate",value.ToString());
-      dialog.Close();
+      dialog.DialogResult=DialogResult.OK;
      });
      star.Tag=value;star.Font=font;star.Height=54;star.Location=new Point(46*(i-1),0);
      star.AccessibleName=value+" de 10";star.BackColor=bg;
@@ -333,11 +347,16 @@ partial class App {
      row.Controls.Add(star);
     }
     show(current);
-    var skip=Btn(current>0?"Conservar mi nota":"Valorar más tarde",240,dialog.Close);
+    var skip=Btn(progress!=null?"Saltar":current>0?"Conservar mi nota":"Valorar más tarde",240,()=>dialog.DialogResult=DialogResult.Ignore);
     skip.Location=new Point(140,219);skip.ForeColor=muted;skip.BackColor=bg;
     skip.FlatAppearance.MouseOverBackColor=panel;skip.Enter+=(s,e)=>show(current);
     dialog.Controls.Add(skip);dialog.CancelButton=skip;dialog.ActiveControl=skip;
-    dialog.ShowDialog(owner);
+    if(progress!=null){
+     var exit=Btn("Salir",180,()=>dialog.DialogResult=DialogResult.Cancel);
+     exit.Location=new Point(46,219);skip.Location=new Point(235,219);
+     dialog.Controls.Add(exit);dialog.CancelButton=exit;
+    }
+    return dialog.ShowDialog(owner);
    }
   }
  }
@@ -477,12 +496,17 @@ partial class App {
    options=()=>{
     while(sub.Controls.Count>0)sub.Controls[0].Dispose();
     if(mode==2&&seedFilm!=null){
-     var pick=Btn("Similar a "+Display(seedFilm)+"   ▾",432,()=>{
+     var pick=Btn("Similar a "+Display(seedFilm)+"   ▾",242,()=>{
       var chosen=SeedPicker(d);if(chosen==null)return;
       seedFilm=chosen;options();draw(true);
      });
      pick.AutoEllipsis=true;pick.ForeColor=mint;sub.Controls.Add(pick);
-    }else sub.Controls.Add(Txt("Recomiéndame",430,44,15));
+    }else sub.Controls.Add(Txt("Recomiéndame",242,44,15));
+    var pending=Btn("Valorar pendientes",184,()=>{
+     if(!RatePending(d))return;
+     added=true;library=db.ToList();events=log.ToList();draw(true);
+    });
+    pending.ForeColor=mint;pending.Location=new Point(254,0);sub.Controls.Add(pending);
     var rejected=Btn("Historial de rechazados",222,()=>{
      if(!Rejected(d))return;
      events=log.ToList();library=db.ToList();recPool=null;draw(true);

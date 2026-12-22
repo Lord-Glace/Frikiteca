@@ -18,6 +18,8 @@ La app cifra el token mediante Android Keystore. No lo compartas por chat ni lo 
 
 ## Uso
 
+Abre el menú de **Recomiéndame → Valorar pendientes** para puntuar títulos vistos o empezados sin nota. Pulsa **Aceptar** para guardar cada nota. Puedes saltar un título o salir sin perder las valoraciones anteriores.
+
 Pulsa **✦ Recomiéndame** debajo del buscador de Películas, Series o Anime. La categoría inicial coincide con la pestaña desde la que entras. El menú verde de la derecha permite cambiarla, elegir uno de los [cinco modos](../README.md#-recomiéndame) y ajustar los filtros. Puedes combinar dos categorías. Al marcar la tercera se activa **Todo**. En **Similar a…** busca por título o toca una portada de tu biblioteca sin cambiar las categorías elegidas.
 
 | Acción | Resultado |

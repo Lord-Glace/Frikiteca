@@ -124,17 +124,55 @@ final class Deck {
    }catch(Exception e){app.runOnUiThread(()->{if(rec.active()&&current==x){saving=false;snap();enable();app.note("No se pudo añadir. Vuelve a intentarlo.");}});}
   });
  }
+ boolean pending(JSONObject f){
+  if(f==null||app.num(app.pref(f,"rate"))>0)return false;
+  org.json.JSONArray episodes=f.optJSONArray("videos");
+  return app.done(f)||(episodes!=null&&app.seen(episodes)>0);
+ }
+ void ratePending(){
+  ArrayList<String> keys=new ArrayList<>();
+  for(Map.Entry<String,JSONObject> entry:app.db.entrySet())if(pending(entry.getValue()))keys.add(entry.getKey());
+  if(keys.isEmpty()){app.note("No tienes títulos vistos sin valorar.");return;}
+  class Round {
+   int index;
+   boolean changed;
+   void finish(){if(changed&&rec.active()){rec.added=true;rec.redraw(true);}}
+   void next(){
+    if(!rec.active())return;
+    while(index<keys.size()){
+     String key=keys.get(index++);
+     JSONObject item=app.db.get(key);
+     if(!pending(item))continue;
+     rate(key,app.title(item),0,index+" de "+keys.size(),result->{
+      if(result>0)changed=true;
+      if(result<0)finish();else next();
+     });
+     return;
+    }
+    finish();app.note("Fin de la ronda de valoraciones.");
+   }
+  }
+  new Round().next();
+ }
  void rateSeen(Pick x){
+  rate(x.tab+"/"+x.id,x.name,x.rate,null,result->{
+   if(!rec.active()||current!=x)return;
+   JSONObject f=app.db.get(x.tab+"/"+x.id);if(f!=null)x.own(app,f);
+   saving=false;advance(x,0);
+  });
+ }
+ void rate(String key,String name,int previous,String progress,java.util.function.IntConsumer done){
   android.app.Dialog dialog=new android.app.Dialog(app,android.R.style.Theme_Material_Dialog_NoActionBar);
   LinearLayout box=app.box(false);app.pad(box,12,16);box.setBackground(app.surface(BLACK,LINE));
-  TextView title=app.add(box,app.text(x.name,19,WHITE,true),-1,-2,0,2);
+  if(progress!=null)app.add(box,app.text("Valorar pendientes  ·  "+progress,14,MINT,true),-1,32,0,0).setGravity(Gravity.CENTER);
+  TextView title=app.add(box,app.text(name,19,WHITE,true),-1,-2,0,2);
   title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);
   app.add(box,app.text("¿Qué nota le das?",15,MUTED,false),-1,-2,0,6).setGravity(Gravity.CENTER);
   TextView number=app.add(box,app.text("",32,MINT,true),-1,-2,0,10);number.setGravity(Gravity.CENTER);
   LinearLayout row=app.add(box,app.box(true),-1,54,0,4);
   TextView confirm=app.add(box,app.button("Aceptar",()->{}),-1,46,0,8);
   class Stars {
-   int selected=x.rate;
+   int selected=previous,result=-1;
    boolean saved;
    void preview(int score){
     number.setText((score==0?"—":String.valueOf(score))+" / 10");
@@ -152,10 +190,10 @@ final class Deck {
    }
    void save(){
     if(saved||selected<1||!dialog.isShowing())return;
-    JSONObject f=app.db.get(x.tab+"/"+x.id);
+    JSONObject f=app.db.get(key);
     if(f==null){dialog.dismiss();return;}
     if(app.num(app.pref(f,"rate"))!=selected&&!app.record(f,"perfil",false,null,"rate="+selected))return;
-    saved=true;
+    saved=true;result=selected;
     dialog.dismiss();
    }
   }
@@ -177,16 +215,17 @@ final class Deck {
     return true;
    });
   }
-  stars.choose(x.rate);
+  stars.choose(previous);
   confirm.setOnClickListener(v->stars.save());
   confirm.setBackground(app.surface(MINT,0));confirm.setTextColor(BLACK);
   ScrollView content=new ScrollView(app);content.addView(box);dialog.setContentView(content);
   dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-  dialog.setOnDismissListener(d->{
-   if(!rec.active()||current!=x)return;
-   JSONObject f=app.db.get(x.tab+"/"+x.id);if(f!=null)x.own(app,f);
-   saving=false;advance(x,0);
-  });
+  if(progress!=null){
+   LinearLayout actions=app.add(box,app.box(true),-1,46,0,10);
+   app.add(actions,app.button("Salir",dialog::dismiss),0,-1,1,0);
+   app.add(actions,app.button("Saltar",()->{stars.result=0;dialog.dismiss();}),0,-1,1,8);
+  }
+  dialog.setOnDismissListener(d->done.accept(stars.result));
   dialog.show();
   dialog.getWindow().setLayout(Math.min(app.dp(520),(int)(app.getResources().getDisplayMetrics().widthPixels*.95)),ViewGroup.LayoutParams.WRAP_CONTENT);
  }

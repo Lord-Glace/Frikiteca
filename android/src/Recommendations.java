@@ -62,7 +62,7 @@ final class Recommendations {
    }
    full=detail;
   }
-  boolean watched(){return owned&&(done||started);}
+  boolean rated(){return owned&&(done||started)&&rate>=1&&rate<=10&&rate!=5;}
   void own(Main app,JSONObject f){
    owned=true;JSONArray v=f.optJSONArray("videos");count=v==null?0:v.length();series=count>0;full=true;done=app.done(f);started=done||series&&app.seen(v)>0;
    rate=num(app.pref(f,"rate"));fav="1".equals(app.pref(f,"fav"));name=str(f,"name");
@@ -99,22 +99,20 @@ final class Recommendations {
    double personal=0,weight=0,genresFit=0,favorites=0,credits=0,patterns=0,best=0;
    String because="";
    for(Pick b:history){
-    if(tab!=b.tab||id.equals(b.id))continue;
+    if(!b.rated()||tab!=b.tab||id.equals(b.id))continue;
     double g=common(b),c=credits(b)?1:0,p=pattern(b),s=.67*g+.21*c+.12*p;
-    double taste=b.rate>0?(b.rate-5.5)/4.5:b.opinion!=0?b.opinion:b.fav?1:b.done?.55:b.started?.25:0;
-    if(b.rate>0||b.opinion!=0){personal+=s*s*taste;weight+=s*s;}
-    if(b.fav)favorites=Math.max(favorites,s);
+    double taste=b.rate<=2?-1:b.rate<=4?-.5:b.rate==6?.25:b.rate<=8?.7:1;
+    personal+=s*s*taste;weight+=s*s;
+    if(b.fav&&taste>0)favorites=Math.max(favorites,s*taste);
     if(taste>0){
      genresFit=Math.max(genresFit,g*taste);credits=Math.max(credits,c*taste);
-     patterns=Math.max(patterns,p*(b.done?1:.6)*taste);
+     patterns=Math.max(patterns,p*taste);
      if(s*taste>best&&s>.14){best=s*taste;because=b.name;}
     }
    }
    double pub=imdb>0?(imdb*Math.max(1,votes)+6.5*1000)/(Math.max(1,votes)+1000)/10:.55;
-   double fit=.4*(.5+.5*personal/Math.max(.25,weight))+.2*genresFit+.15*pub+.1*favorites+.1*credits+.05*patterns;
-   if(best==0&&weight==0)fit=.85*pub;
+   double fit=.425+.2*personal/Math.max(.25,weight)+.1*genresFit+.15*pub+.05*favorites+.05*credits+.025*patterns;
    if(seed!=null)fit=.35*fit+.65*similar(seed);
-   if(watched()&&opinion>0)fit+=.08;
    score=Math.max(1,Math.min(99,(int)(fit*100+.5)));
    why=seed!=null?"Similar a "+seed.name:!because.isEmpty()?"Por tu interés en "+because:weight>0?"Según tus valoraciones":imdb>0?"Basada principalmente en IMDb":"Explora el catálogo";
   }
@@ -198,7 +196,7 @@ final class Recommendations {
      x.opinion=num(parts[0]);
     }
     List<Pick> need=new ArrayList<>(map.values());
-    need.sort(Comparator.comparing((Pick x)->!x.watched()).thenComparing(x->!x.watched()||!(x.rate>0||x.fav||x.opinion!=0)));
+    need.sort(Comparator.comparing((Pick x)->!x.rated()));
     int fresh=0;
     for(Pick x:need)if(x.genres.isEmpty()&&(new File(cache,x.id+".meta").isFile()||fresh++<24))tasks.add(()->{info(x);return null;});
     workers.invokeAll(tasks);
@@ -210,7 +208,7 @@ final class Recommendations {
  }
  static List<Pick> suggestions(List<Pick> all,String[] p,int mode,int category,Pick seed){
   List<Pick> history=new ArrayList<>(),result=new ArrayList<>();
-  for(Pick x:all)if(x.watched())history.add(x);
+  for(Pick x:all)if(x.rated())history.add(x);
   for(Pick x:all)if(x.accept(p,mode,category,seed==null?"":seed.id)){x.rank(history,seed);result.add(x);}
   result.sort(Comparator.comparingInt((Pick x)->-x.score).thenComparing(x->x.id));
   if(mode==1){
@@ -358,6 +356,7 @@ final class Recommendations {
   line(box,"Opciones",14,MUTED);
   button(box,MODES[mode]+"  ▾",()->{d.dismiss();selectMode();});
   button(box,"Filtros",()->{d.dismiss();filters();});
+  button(box,"Valorar pendientes",()->{d.dismiss();deck.ratePending();});
   button(box,"Historial de rechazados",()->{d.dismiss();history();});
   line(box,"Desliza a la izquierda para rechazar o a la derecha para añadir a tu biblioteca sin marcar como visto. El rombo amarillo salta sin votar. La flecha azul marca el título como visto y pasa al siguiente.",13,MUTED);
   button(box,"‹ Biblioteca",()->{d.dismiss();dialog.dismiss();});

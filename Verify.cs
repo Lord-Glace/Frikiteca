@@ -84,6 +84,25 @@ partial class App {
   if(match.score<=baseline||!match.why.Contains(pending.name))throw new Exception("Primer capítulo");
   pending.rate=1;Suggestions(pool,p,0,4,null);
   if(match.score>=baseline)throw new Exception("Prioridad de la nota");
+  int low=match.score;
+  pending.fav=false;pending.opinion=-1;Suggestions(pool,p,0,4,null);
+  if(match.score!=low)throw new Exception("Favorito negativo");
+  foreach(int rating in new[]{0,5}){
+   pending.fav=true;pending.rate=rating;pending.opinion=1;
+   Suggestions(pool,p,0,4,null);
+   if(match.score!=baseline||match.why!=reason)throw new Exception("Neutralidad");
+  }
+  pending.fav=false;
+  int last=0;
+  foreach(int rating in new[]{1,3,5,6,7,9}){
+   pending.rate=rating;Suggestions(pool,p,0,4,null);
+   if(match.score<=last)throw new Exception("Escala de notas");
+   last=match.score;
+  }
+  pending.done=true;pending.opinion=0;Suggestions(pool,p,0,4,null);
+  if(match.score!=last||match.why!="Por tu interés en Pendiente")throw new Exception("Progreso o explicación");
+  pending.fav=true;Suggestions(pool,p,0,4,null);
+  if(match.score<=last)throw new Exception("Favorito positivo");
   Suggestions(all,p,0,4,null);
   var shortFilm=new Pick("tt5555555","Corto",0){minutes=51,genres=new[]{"Short"},imdb=8,votes=1234};
   var animated=new Pick("tt6666666","Anime breve",2){minutes=40,genres=new[]{"Animation"},imdb=8,votes=1234};
