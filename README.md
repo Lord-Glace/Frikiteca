@@ -33,12 +33,14 @@ En **Filtros** puedes indicar nota y votos mínimos de IMDb, intervalo de años,
 |---|---|
 | 🟢 Aceptar | Añade el título como pendiente y registra interés. Si ya estaba en la biblioteca, conserva el progreso. |
 | 🔵 Flecha | Guarda el título como visto, incluidos los capítulos normales. |
-| 🔴 Rechazar | Descarta el título y registra una preferencia negativa. Puedes revertirla desde **Historial de rechazados**. |
+| 🔴 Rechazar | Descarta el título. Si nunca lo has visto no influye en la afinidad de otros títulos. Puedes revertirla desde **Historial de rechazados**. |
 | 🟡 Rombo | Salta el título en esta ronda sin votar. |
 
 En Windows usa los botones de texto. **Añadir como pendiente** registra interés. **Añadir como visto** abre una fila de diez estrellas en ambas plataformas. Pasa el ratón o el dedo por las estrellas para previsualizar la nota. En Windows haz clic para guardarla. En Android puedes corregir la selección antes de pulsar **Aceptar**. Puedes cerrarla sin perder el visionado ni cambiar una nota previa. **Añadir a biblioteca** guarda el título sin votar ni cambiar de tarjeta. Android admite además deslizar a la izquierda para rechazar y a la derecha para aceptar.
 
 ### Afinidad y datos
+
+El perfil automático solo utiliza películas vistas y series o anime con al menos un capítulo visto. Una valoración personal prevalece sobre el interés registrado al añadir el título. Los pendientes pueden aparecer como candidatos en **De mi biblioteca** o como referencia elegida expresamente en **Similar a…**. Los rechazos siguen ocultando títulos.
 
 El porcentaje estima coincidencia de gustos. La base combina notas personales y opiniones sobre títulos afines (40 %), géneros (20 %), IMDb (15 %), favoritos (10 %), reparto, dirección y estudios (10 %), y patrones de visionado (5 %). Las notas bajas restan afinidad. La nota de IMDb se pondera con una referencia de 6,5 y 1000 votos para moderar las muestras pequeñas. Sin señales personales relevantes se utiliza principalmente IMDb. El resultado depende del catálogo disponible y de los metadatos de cada obra.
 

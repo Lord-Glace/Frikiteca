@@ -74,6 +74,17 @@ partial class App {
   var all=new List<Pick>{seed,match,other,local};
   if(Suggestions(all,p,0,4,null).First()!=match||Suggestions(all,p,1,4,null).Count!=2||Suggestions(all,p,2,4,seed).First()!=match||
      Suggestions(all,p,3,4,null).Single()!=match||Suggestions(all,p,4,4,null).Single()!=local)throw new Exception("Modos");
+  var pending=new Pick("tt1111112","Pendiente",2){genres=seed.genres,series=true,owned=true,opinion=1,rate=10,fav=true};
+  var pool=new List<Pick>{match,pending};
+  Suggestions(new List<Pick>{match},p,0,4,null);
+  int baseline=match.score;string reason=match.why;
+  Suggestions(pool,p,0,4,null);
+  if(match.score!=baseline||match.why!=reason)throw new Exception("Influencia de pendientes");
+  pending.started=true;Suggestions(pool,p,0,4,null);
+  if(match.score<=baseline||!match.why.Contains(pending.name))throw new Exception("Primer capítulo");
+  pending.rate=1;Suggestions(pool,p,0,4,null);
+  if(match.score>=baseline)throw new Exception("Prioridad de la nota");
+  Suggestions(all,p,0,4,null);
   var shortFilm=new Pick("tt5555555","Corto",0){minutes=51,genres=new[]{"Short"},imdb=8,votes=1234};
   var animated=new Pick("tt6666666","Anime breve",2){minutes=40,genres=new[]{"Animation"},imdb=8,votes=1234};
   for(int mode=0;mode<5;mode++){

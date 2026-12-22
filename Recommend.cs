@@ -51,6 +51,7 @@ partial class App {
    if(detail&&series&&m.videos!=null)count=m.videos.Where(v=>v.season>0&&v.episode>0).Select(v=>v.season+"/"+v.episode).Distinct().Count();
    full=detail;
   }
+  public bool Watched {get{return owned&&(done||started);}}
   public void Own(Film f){
    owned=true;series=f.videos.Count>0;count=f.videos.Count;full=true;done=Done(f);started=done||f.videos.Any(e=>e.seen);
    rate=Num(f.Pref("rate"));fav=f.Pref("fav")=="1";name=f.name;
@@ -86,7 +87,7 @@ partial class App {
    foreach(var b in history){
     if(tab!=b.tab||id==b.id)continue;
     double g=Common(b),c=Credits(b)?1:0,p=Pattern(b),s=.67*g+.21*c+.12*p;
-    double taste=b.opinion!=0?b.opinion:b.rate>0?(b.rate-5.5)/4.5:b.fav?1:b.done?.55:b.started?.25:0;
+    double taste=b.rate>0?(b.rate-5.5)/4.5:b.opinion!=0?b.opinion:b.fav?1:b.done?.55:b.started?.25:0;
     if(b.rate>0||b.opinion!=0){personal+=s*s*taste;weight+=s*s;}
     if(b.fav)favorites=Math.Max(favorites,s);
     if(taste>0){
@@ -99,7 +100,7 @@ partial class App {
    double fit=.4*(.5+.5*personal/Math.Max(.25,weight))+.2*genresFit+.15*publicScore+.1*favorites+.1*credits+.05*patterns;
    if(best==0&&weight==0)fit=.85*publicScore;
    if(seed!=null)fit=.35*fit+.65*Similar(seed);
-   if(opinion>0)fit+=.08;
+   if(Watched&&opinion>0)fit+=.08;
    score=Math.Max(1,Math.Min(99,(int)(fit*100+.5)));
    why=seed!=null?"Similar a "+seed.name:because!=""?"Por tu interés en "+because:weight>0?"Según tus valoraciones":imdb>0?"Basada principalmente en IMDb":"Explora el catálogo";
   }
@@ -174,7 +175,7 @@ partial class App {
     x.opinion=Num(parts[0]);
    }
    int fresh=0;
-   var need=pool.Values.Where(x=>x.genres.Length==0).OrderByDescending(x=>x.rate>0||x.fav||x.opinion!=0).ThenByDescending(x=>x.started)
+   var need=pool.Values.Where(x=>x.genres.Length==0).OrderByDescending(x=>x.Watched).ThenByDescending(x=>x.Watched&&(x.rate>0||x.fav||x.opinion!=0))
     .Where(x=>Regex.IsMatch(x.id,"^tt[0-9]+$")&&(File.Exists(RecPath(x.id+".meta"))||fresh++<24)).ToList();
    Parallel.ForEach(need,opts,x=>RecInfo(x));
    foreach(var f in library)pool[f.id].Own(f);
@@ -184,7 +185,7 @@ partial class App {
   }
  }
  static List<Pick> Suggestions(List<Pick> all,string[] p,int mode,int category,Pick seed){
-  var history=all.Where(x=>x.owned||x.opinion!=0).ToList();
+  var history=all.Where(x=>x.Watched).ToList();
   var result=all.Where(x=>x.Accept(p,mode,category,seed==null?"":seed.id)).ToList();
   foreach(var x in result)x.Rank(history,seed);
   result=result.OrderByDescending(x=>x.score).ThenBy(x=>x.id,StringComparer.Ordinal).ToList();

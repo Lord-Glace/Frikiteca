@@ -8,7 +8,7 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 partial class App {
- const int VersionCode=610;
+ const int VersionCode=620;
  const string PublicKey="<RSAKeyValue><Modulus>yRB1U2hiklJBICRvLOzOYtgnf6EQRT9ikj/EJaRtRJWdy4zLbR2yGX2tcCDDAJY2GnSG6qu5CPAT44QO2K/hcPHdAn7EURPf2IihjD6KoUp8r6zS9lzMK7GhrYMCgCMuAVspRFo27I3WZ4WklH65uuIEQQlxQuNeshSSUirJ1Mc6KXmCHuZvNNSX2YzkkQ83nEmbn2UDhDmVVrEu3q0gSenADcGw06mr3T5KeQrJok29h42SMwnmV/OypkvYM7pyc4MNIJS0NY8Ga8+u2RnC6NK7MFi7qMKjF30r8Ol6nmrtc9wKJwCDAilEaoBaBUUYtvla+8RATF3d+R3Aa0jBmueOEwabNZD3lrJTcC3NtEXipMNBmtKgVqwMNBOckzcs+d0cHTc3tyCVpjeo5JEbFEcSoRJx9dT88txJX/nMqjoZn/Rghwy3Td0j8g9mbXM0zh3qJ+itRCQFBAfxCdamqiSVEgm9T2kQQqw7S7YhY+BUsMcJ7xO+6ScTABwUjh0h</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
  bool updating;
  async void StartMaintenance(){
